@@ -1,0 +1,4 @@
+repository: https://github.com/trycua/cua
+path: libs/cua-driver/rust
+tag: cua-driver-rs-v0.82.1
+commit: 9daf84643781286443a1fcb949c0e76abfa9bd75

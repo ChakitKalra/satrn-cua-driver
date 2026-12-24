@@ -139,6 +139,10 @@ function checkLicences(out) {
       const rel = path.relative(out, file).replaceAll("\\", "/");
       const text = fs.readFileSync(file, "latin1");
       if (/^(licen[cs]e|copying)/i.test(path.basename(file)) && !isMit(text)) problems.push(`${rel}: not the MIT licence`);
+      // A crate labelled MIT can still ship restricted parts: cua-perception
+      // is "MIT" but carries AGPL model files.
+      const restricted = /\bAGPL|\bFSL-\d|GNU (?:AFFERO |LESSER )?GENERAL PUBLIC LICENSE|Functional Source License|Business Source License/i.exec(text)?.[0];
+      if (restricted) problems.push(`${rel}: mentions "${restricted}"`);
       for (const [, id] of text.matchAll(/SPDX-License-Identifier:\s*([^\s"*]+(?:\s+(?:OR|AND|WITH)\s+[^\s"*]+)*)/g)) {
         if (id !== "MIT" && LICENCE_EXCEPTIONS[rel] !== id) problems.push(`${rel}: ${id}`);
       }

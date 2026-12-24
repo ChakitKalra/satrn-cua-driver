@@ -3,6 +3,8 @@
 //
 //   node update.mjs v0.85.1             update, check, commit and tag (no push)
 //   node update.mjs v0.85.1 --dry-run   everything except changing this repo
+//   … --skip-build                      leave out the build check (build it some
+//                                       other way before using the new version)
 //
 // The new copy is assembled and checked in a temp folder. This repo is only
 // touched once every check has passed. Needs git, Node 22+ and Rust.
@@ -167,8 +169,9 @@ function checkBytes(up, commit, out) {
 function main() {
   const args = process.argv.slice(2);
   const dryRun = args.includes("--dry-run");
-  const versions = args.filter((a) => a !== "--dry-run");
-  if (versions.length !== 1 || !/^v?\d+\.\d+\.\d+$/.test(versions[0])) stop("Usage: node update.mjs v0.85.1 [--dry-run]");
+  const skipBuild = args.includes("--skip-build");
+  const versions = args.filter((a) => a !== "--dry-run" && a !== "--skip-build");
+  if (versions.length !== 1 || !/^v?\d+\.\d+\.\d+$/.test(versions[0])) stop("Usage: node update.mjs v0.85.1 [--dry-run] [--skip-build]");
   const version = versions[0].replace(/^v/, "");
   const tag = `v${version}`;
 
@@ -190,9 +193,14 @@ function main() {
     checkLicences(out);
     console.log(`Checked: ${checkBytes(up, commit, out)} files match upstream, licences OK.`);
 
-    console.log(`Checking that it builds on ${process.platform}…`);
-    // Also drops the crates that weren't copied from Cargo.lock.
-    run("cargo", ["check", ...BUILT.flatMap((c) => ["-p", c])], { cwd: out, show: true, env: { CARGO_TARGET_DIR: path.join(repo, "target") } });
+    // Reads every manifest, and drops the crates that weren't copied from Cargo.lock.
+    run("cargo", ["metadata", "--format-version", "1"], { cwd: out });
+    if (skipBuild) {
+      console.log("BUILD CHECK SKIPPED: build this version before using it in SATRN.");
+    } else {
+      console.log(`Checking that it builds on ${process.platform}…`);
+      run("cargo", ["check", "--locked", ...BUILT.flatMap((c) => ["-p", c])], { cwd: out, show: true, env: { CARGO_TARGET_DIR: path.join(repo, "target") } });
+    }
 
     fs.writeFileSync(path.join(out, "UPSTREAM"), `repository: ${UPSTREAM}\npath: ${SRC}\ntag: ${TAG_PREFIX}${tag}\ncommit: ${commit}\n`);
     if (dryRun) return console.log(`\nDry run: ${tag} passes. Nothing here was changed.`);

@@ -29,6 +29,12 @@ a crate starts depending on one that isn't on the approved list, a copied file
 differs from upstream, or the crates don't build. The build check covers only
 the system you run it on, so run it on both Windows and macOS.
 
+On Windows the build needs Visual Studio's Spectre-mitigated libraries (so does
+SATRN's). If it fails with "No spectre-mitigated libs were found", open Visual
+Studio Installer › Modify › Individual components and add "MSVC v143 - VS 2022
+C++ x64/x86 Spectre-mitigated libs (Latest)". `--skip-build` leaves the build
+check out; build that version another way before using it.
+
 ## Using a new version in SATRN
 
 1. On a branch, set `git` and `rev` on the three Cua lines in

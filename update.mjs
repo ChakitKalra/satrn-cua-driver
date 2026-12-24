@@ -36,6 +36,8 @@ const EXTRAS = ["Skills", "include", "Cargo.toml", "Cargo.lock", "THIRD_PARTY_NO
 const BUILT = ["cua-driver-sdk", "cua-driver-contract", "cursor-overlay"];
 // Files allowed to carry another licence, each reviewed by hand.
 const LICENCE_EXCEPTIONS = {
+  // Skills docs: prose about the optional perception add-on, which isn't copied.
+  "Skills/cua-driver/VISUAL.md": "AGPL",
   // Linux-only Wayland protocol description, covered in THIRD_PARTY_NOTICES.md.
   "crates/platform-linux/protocol/keystate.xml": "LGPL-2.1-or-later",
 };
@@ -142,7 +144,7 @@ function checkLicences(out) {
       // A crate labelled MIT can still ship restricted parts: cua-perception
       // is "MIT" but carries AGPL model files.
       const restricted = /\bAGPL|\bFSL-\d|GNU (?:AFFERO |LESSER )?GENERAL PUBLIC LICENSE|Functional Source License|Business Source License/i.exec(text)?.[0];
-      if (restricted) problems.push(`${rel}: mentions "${restricted}"`);
+      if (restricted && LICENCE_EXCEPTIONS[rel] !== restricted) problems.push(`${rel}: mentions "${restricted}"`);
       for (const [, id] of text.matchAll(/SPDX-License-Identifier:\s*([^\s"*]+(?:\s+(?:OR|AND|WITH)\s+[^\s"*]+)*)/g)) {
         if (id !== "MIT" && LICENCE_EXCEPTIONS[rel] !== id) problems.push(`${rel}: ${id}`);
       }

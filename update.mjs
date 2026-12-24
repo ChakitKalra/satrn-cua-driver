@@ -99,8 +99,14 @@ function assemble(up, out) {
   fs.writeFileSync(manifest, text.replace(members, `members = [\n${CRATES.map((c) => `    "crates/${c}",\n`).join("")}]`));
 }
 
+/** A value from [workspace.package], which the crates inherit. */
+function workspaceValue(out, key) {
+  const section = fs.readFileSync(path.join(out, "Cargo.toml"), "utf8").split(/^(?=\[)/m).find((s) => s.startsWith("[workspace.package]")) ?? "";
+  return new RegExp(`^${key}\\s*=\\s*"([^"]+)"`, "m").exec(section)?.[1];
+}
+
 function checkVersion(out, version) {
-  const found = /^\[workspace\.package\][^[]*?^version = "([^"]+)"/ms.exec(fs.readFileSync(path.join(out, "Cargo.toml"), "utf8"))?.[1];
+  const found = workspaceValue(out, "version");
   if (found !== version) stop(`The tag says ${version} but upstream's Cargo.toml says ${found}.`);
 }
 
@@ -119,7 +125,7 @@ function checkLicences(out) {
   const isMit = (text) => /^\s*(The )?MIT License/i.test(text) && text.includes("Permission is hereby granted, free of charge");
   if (!isMit(fs.readFileSync(path.join(out, "LICENSE"), "utf8"))) problems.push("LICENSE: not the MIT licence");
 
-  const workspace = /^\[workspace\.package\][^[]*?^license = "([^"]+)"/ms.exec(fs.readFileSync(path.join(out, "Cargo.toml"), "utf8"))?.[1];
+  const workspace = workspaceValue(out, "license");
   for (const c of CRATES) {
     const text = fs.readFileSync(path.join(out, "crates", c, "Cargo.toml"), "utf8");
     const own = /^license\s*=\s*"([^"]+)"/m.exec(text)?.[1];

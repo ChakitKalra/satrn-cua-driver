@@ -21,7 +21,6 @@ const TAG_PREFIX = "cua-driver-rs-";
 // The only crates that may be copied. Adding one is a licensing decision:
 // other parts of trycua/cua are FSL or AGPL (cua-perception, cua-som, Spaces).
 const CRATES = [
-  "cua-cursor-motion",
   "cua-driver-contract",
   "cua-driver-core",
   "cua-driver-sdk",
